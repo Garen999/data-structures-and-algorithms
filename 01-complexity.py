@@ -1,16 +1,19 @@
 #imports libraries
-import time, random, matplotlib
+import time, random, statistics, matplotlib.pyplot as plt
+
+#lists
+dataset_lengths = [100, 1_000, 10_000, 100_000, 1_000_000]
+datasets = []
+linear_durations = []
+binary_durations = []
 
 #creates datasets
-def datasets(length):
+def create_dataset(length):
     dataset = [i for i in range(1,length+1)]
     return dataset
 
-dataset1 = datasets(100)
-dataset2 = datasets(1_000)
-dataset3 = datasets(10_000)
-dataset4 = datasets(100_000)
-dataset5 = datasets(1_000_000)
+for dataset_length in dataset_lengths:
+    datasets.append(create_dataset(dataset_length))
 
 #linear search algorithm
 def linear_search(dataset, target):
@@ -22,7 +25,7 @@ def linear_search(dataset, target):
 #binary search algorithm
 def binary_search(dataset, target, maximum, minimum):
     if maximum >= minimum:
-        midpoint = (maximum-minimum)//2
+        midpoint = (maximum+minimum)//2
         if dataset[midpoint] == target:
             return True
         elif dataset[midpoint] < target:
@@ -33,43 +36,39 @@ def binary_search(dataset, target, maximum, minimum):
         return False
 
 #finds duration of algorithms
-def durations(dataset):
+def calculate_duration(dataset):
     target = random.randint(1,len(dataset))
 
-    linear_start_time = time.time()
+    linear_start_time = time.perf_counter()
     linear_search(dataset, target)
-    linear_end_time = time.time()
+    linear_end_time = time.perf_counter()
 
-    binary_start_time = time.time()
-    binary_search(dataset, target, 0, len(dataset))
-    binary_end_time = time.time()
+    binary_start_time = time.perf_counter()
+    binary_search(dataset, target, len(dataset)-1, 0)
+    binary_end_time = time.perf_counter()
 
-    linear_duration = linear_end_time-linear_start_time
-    binary_duration = binary_end_time-binary_start_time
+    return linear_end_time-linear_start_time, binary_end_time-binary_start_time
 
-    print(f"Linear Search Duration: {linear_duration} seconds")
-    print(f"Binary Search Duration: {binary_duration} seconds")
+#finds median duration of algorithm tests
+def calculate_median_duration(dataset):
+    tests = [calculate_duration(dataset) for _ in range(99)]
+    return statistics.median(test[0] for test in tests), statistics.median(test[1] for test in tests)
 
-    if linear_duration < binary_duration:
-        print("Linear Search is Faster")
-    elif binary_duration < linear_duration:
-        print("Binary Search is Faster")
-    else:
-        print("Both Search Algorithms are the same speed")
+#creates lists for graph axes
+for dataset in datasets:
+    linear_duration, binary_duration = calculate_median_duration(dataset)
+    linear_durations.append(linear_duration)
+    binary_durations.append(binary_duration)
 
-    return target
+#plots graph of algorithm duration against dataset lengths
+plt.loglog(dataset_lengths, linear_durations)
+plt.loglog(dataset_lengths, binary_durations)
 
-#main
-def outputs(dataset):
-    target = durations(dataset)
-    print(f"Target: {target}")
+#labels graph
+plt.title("Search Algorithm Time Complexity")
+plt.xlabel("Dataset Length")
+plt.ylabel("Algorithm Duration (seconds)")
+plt.legend(["Linear","Binary"])
 
-def terminal(dataset, message):
-    print(message)
-    outputs(dataset)
-
-terminal(dataset1,"----------100 Items---------")
-terminal(dataset2,"----------1,000 Items---------")
-terminal(dataset3,"----------10,000 Items---------")
-terminal(dataset4,"----------100,000 Items---------")
-terminal(dataset5,"----------1,000,000 Items---------")
+#displays graph
+plt.show()
